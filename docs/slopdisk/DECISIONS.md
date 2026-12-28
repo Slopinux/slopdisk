@@ -17,11 +17,13 @@ Decisions that apply only to slopdisk. Whole-system decisions are in
 ## slopdisk-002: the partition table is written after everything else was compared
 
 - **Date:** 2026-12-28. **Status:** implemented.
-- **Problem:** an interrupted installation must not look like a finished one.
+- **Problem:** a disk on which `slopdisk write` was interrupted must not look like a finished one.
 - **Choice:** the first 4096 bytes are written only when the rest has been written, synced, read back and
   compared. Then they are read back too. 4096 bytes are one page, so the second write does not touch the
   rest.
 - **Why:** a partition table on the disk then means that everything behind it was right.
+- **Limit:** this covers only `slopdisk write`. The installer puts the packages on the disk after that. If it is
+  stopped there, the disk has a valid partition table and a boot loader, but no programs.
 
 ## slopdisk-003: a disk that an MBR cannot describe is refused
 

@@ -214,6 +214,11 @@ def test_disks():
     refused("the largest disk", "vda is not empty: byte 5 is not zero", size=MAX_DISK, dirty=5)
     for byte in (0, 7, 8, 511, HEAD, CHUNK - 1, CHUNK, SIZE - 1, SIZE, DISK - SECTOR, DISK - 1):
         refused(f"byte {byte}", f"vda is not empty: byte {byte} is not zero", dirty=byte)
+    # The last part that is read can be as short as one sector.
+    size = (SIZE // CHUNK + 1) * CHUNK + SECTOR
+    for byte in (size - SECTOR, size - 1):
+        refused(f"byte {byte} of {size}", f"vda is not empty: byte {byte} is not zero", size=size,
+                dirty=byte)
     for settings in ({"type": 0o100000}, {"type": 0o020000}, {"major": 301}, {"minor": 518},
                      {"minor": 5}):
         refused(f"another device {settings}", "/dev/vda is not the disk vda", **settings)
