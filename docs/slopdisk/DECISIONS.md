@@ -5,8 +5,8 @@ Decisions that apply only to slopdisk. Whole-system decisions are in
 
 ## slopdisk-001: a template that the kernel grows, no mkfs
 
-- **Date:** 2026-12-28. **Status:** decided by the owners
-  ([slopinux#580](https://github.com/Slopinux/slopinux/issues/580)).
+- **Date:** 2026-12-28. **Status:** the owner (ZBager) decided that it has its own repository; the rest is
+  proposed for review ([slopinux#580](https://github.com/Slopinux/slopinux/issues/580), D-284 there).
 - **Problem:** the installer could only fill a disk of exactly 321 MiB. Slopinux has no program that makes a
   partition table, a FAT or an ext4.
 - **Choice:** a program of its own writes a prepared template with a small ext4 in the last partition. That
