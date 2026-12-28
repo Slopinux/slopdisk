@@ -16,7 +16,7 @@ Only verified facts, current state only: replace outdated text, do not add a log
 - **Implemented:** `check`, `write`, `grow`, `flush` ([README.md](README.md))
 - **Missing:** GPT, disks of 2 TiB or more, sectors of 4096 bytes
 - **Builds:** `make slopdisk`; package `slopdisk` with `bin/slopdisk`
-- **Tests:** `slopdisk-test` 1078 checks on each of two builds and `slopdisk-qemu-test` with 10 disks PASS
+- **Tests:** `slopdisk-test` 1090 checks on each of two builds and `slopdisk-qemu-test` with 10 disks PASS
   2026-12-28, on Arch's kernel 7.3.10 and Slopinux's 7.4
 - **Known problems:** see below
 
