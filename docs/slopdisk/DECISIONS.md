@@ -1,0 +1,31 @@
+# slopdisk decisions
+
+Decisions that apply only to slopdisk. Whole-system decisions are in
+[DECISIONS.md](https://github.com/Slopinux/slopinux/blob/main/docs/DECISIONS.md) of the main repository.
+
+## slopdisk-001: a template that the kernel grows, no mkfs
+
+- **Date:** 2026-12-28. **Status:** decided by the owners
+  ([slopinux#580](https://github.com/Slopinux/slopinux/issues/580)).
+- **Problem:** the installer could only fill a disk of exactly 321 MiB. Slopinux has no program that makes a
+  partition table, a FAT or an ext4.
+- **Choice:** a program of its own writes a prepared template with a small ext4 in the last partition. That
+  partition gets the rest of the disk, and the kernel grows the mounted ext4 with `EXT4_IOC_RESIZE_FS`.
+- **Why:** the kernel owns the format of ext4 and does the difficult part. An own `mkfs.ext4` would be much
+  more code, and a mistake in it could lose data much later.
+
+## slopdisk-002: the partition table is written after everything else was compared
+
+- **Date:** 2026-12-28. **Status:** implemented.
+- **Problem:** an interrupted installation must not look like a finished one.
+- **Choice:** the first 4096 bytes are written only when the rest has been written, synced, read back and
+  compared. Then they are read back too. 4096 bytes are one page, so the second write does not touch the
+  rest.
+- **Why:** a partition table on the disk then means that everything behind it was right.
+
+## slopdisk-003: a disk that an MBR cannot describe is refused
+
+- **Date:** 2026-12-28. **Status:** implemented.
+- **Options:** use only the first 2 TiB, or refuse.
+- **Choice:** refuse, with both sizes in the message.
+- **Why:** a silently unused part of a disk would be a surprise. GPT is the real solution and can come later.
