@@ -16,13 +16,14 @@ gives() {
     [ "$said" = "$want" ] || fail "slopdisk $* says '$said', not '$want'"
 }
 
-# refuses TEXT ARGUMENT...: slopdisk ends with status 1 and says exactly TEXT.
+# refuses TEXT ARGUMENT...: slopdisk ends with status 1, or 3 if it may have changed the disk, and says exactly TEXT.
 refuses() {
     want="slopdisk: $1"
+    case $1 in *"; the disk may have been changed") code=3 ;; *) code=1 ;; esac
     shift
     status=0
     said=$(slopdisk "$@" 2>&1) || status=$?
-    [ "$status" -eq 1 ] || fail "slopdisk $*: status $status, not 1: $said"
+    [ "$status" -eq "$code" ] || fail "slopdisk $*: status $status, not $code: $said"
     [ "$said" = "$want" ] || fail "slopdisk $* says '$said', not '$want'"
 }
 
@@ -64,7 +65,7 @@ install() {
     refuses "cannot grow the ext4 at /mnt to $(($(cat "/sys/block/$1/${1}2/size") / 8)) blocks: Read-only file system" grow /mnt
     umount /mnt
     # Never again.
-    unusable "$1 is not empty: byte 447 is not zero" /template "$1"
+    unusable "$1 is not empty: byte 440 is not zero" /template "$1"
 }
 
 # The refusals first: the disks are named after what is wrong with them.

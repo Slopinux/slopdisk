@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <sys/ioctl.h>
+#include <sys/random.h>
 #include <sys/stat.h>
 #include <sys/statfs.h>
 #include <unistd.h>
@@ -21,6 +22,7 @@ ssize_t test_pwrite(int fd, const void *buffer, size_t size, off_t position);
 int test_fsync(int fd);
 int test_isatty(int fd);
 int test_fflush(FILE *stream);
+ssize_t test_getrandom(void *buffer, size_t size, unsigned int flags);
 
 #ifndef STEPS
 #define main slopdisk_main
@@ -35,4 +37,5 @@ int test_fflush(FILE *stream);
 #define fsync test_fsync
 #define isatty test_isatty
 #define fflush test_fflush
+#define getrandom test_getrandom
 #endif

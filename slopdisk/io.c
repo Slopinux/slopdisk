@@ -8,10 +8,12 @@
 #include "slopdisk.h"
 
 static const char *note = "";
+int fail_status = 1;
 
-void fail_note(const char *text)
+void fail_note(const char *text, int status)
 {
     note = text;
+    fail_status = status;
 }
 
 int fail(const char *format, ...)

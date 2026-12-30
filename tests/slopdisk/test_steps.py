@@ -88,6 +88,7 @@ GOOD = template()
 
 def installed(size=DISK):
     data = bytearray(GOOD + bytes(size - SIZE))
+    data[440:444] = b"\5\3\2\1"  # the random identifier of steps.c, never 0
     data[446 + 16 + 12:446 + 32] = struct.pack("<I", size // SECTOR - 140)
     return bytes(data)
 
@@ -100,7 +101,7 @@ def run(arguments, data=GOOD, **settings):
                             timeout=60)
     head, _, medium = result.stdout.partition(b"\nmedium\n")
     steps, _, calls = f"\n{head.decode()}".partition("\ncalls")
-    check(result.returncode in (0, 1, 2), f"{arguments} {settings}: {result}"[:2000])
+    check(result.returncode in (0, 1, 2, 3), f"{arguments} {settings}: {result}"[:2000])
     return (result.returncode, steps.split("\n")[1:], result.stderr.decode(), calls.split(),
             medium)
 
@@ -237,7 +238,7 @@ def test_calls():
     compare = ["fsync", "flush"]
     for arguments, calls in (
             (CHECK, start + end),
-            (WRITE, start + ["read-template", "write"] * 3 + compare +
+            (WRITE, start + ["random"] + ["read-template", "write"] * 3 + compare +
              ["read-template", "read-disk"] * 3 + ["write", *compare, "read-disk", "table"] + end),
             (FLUSH, [*disk, "flush", "close-disk"]),
             (GROW, ["open-directory", "fstat", "fstatat", "fstatfs", "open-sysfs", "read-sysfs",
@@ -258,6 +259,7 @@ def test_failures():
         "open-disk": "cannot open /dev/vda: {}",
         "sector": "cannot examine vda: {}", "readonly": "cannot examine vda: {}",
         "size": "cannot examine vda: {}",
+        "random": "cannot make an identifier for the disk: {}",
         "write": "cannot write to vda: {}", "fsync": "cannot write to vda: {}",
         "flush": "cannot drop the cached data of vda: {}",
         "table": "the kernel does not read the new partition table of vda: {}",
@@ -298,7 +300,8 @@ def test_failures():
                     message = cannot[name]
                 note = "" if not writes else UNCHANGED if number <= first else \
                     "; the disk was written completely" if name == "fflush" else CHANGED
-                check(found[0] == 1 and found[2] == line(message.format(unknown) + note),
+                check(found[0] == (1 if note in ("", UNCHANGED) else 3)
+                      and found[2] == line(message.format(unknown) + note),
                       f"{what}{kind}: {found[:4]}, not {message}")
                 # The same steps up to there; the last may be only a part.
                 done = len(found[1])
@@ -327,7 +330,7 @@ def test_failures():
 def test_comparison():
     for byte in (0, 100, 511, HEAD - 1, HEAD, CHUNK, CHUNK + HEAD, SIZE - 1):
         found = run(WRITE, corrupt=byte)
-        check((found[0], found[2]) == (1, line(f"vda does not have what was written to it{CHANGED}"))
+        check((found[0], found[2]) == (3, line(f"vda does not have what was written to it{CHANGED}"))
               and "table" not in found[3], f"byte {byte} changed: {found[:4]}")
         check(byte < HEAD or found[4][:HEAD] == bytes(HEAD),
               f"byte {byte} changed: there is a partition table")
