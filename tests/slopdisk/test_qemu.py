@@ -118,6 +118,7 @@ def look_at(path, size, template, program):
     sectors = (size - EXT4_START) // SECTOR
     head = bytearray(template[:EXT4_START])
     struct.pack_into("<I", head, 446 + 16 + 12, sectors)
+    identifier = head[440:444] = part(path, 440, 4)
     check(part(path, 0, EXT4_START) == head, f"{path}: the partition table or partition 1 differs")
     if shutil.which("fsck.fat"):
         fat = path.with_suffix(".fat")
@@ -133,6 +134,7 @@ def look_at(path, size, template, program):
     copy.unlink(missing_ok=True)
     run("debugfs", "-R", f"dump /program {copy}", ext4)
     check(copy.read_bytes() == program, f"{path}: /program differs")
+    return identifier
 
 
 def main():
@@ -203,13 +205,16 @@ def main():
         text = max(logs, key=lambda path: path.stat().st_mtime).read_text(errors="replace")
         sys.exit("\n".join(line for line in text.splitlines() if line.startswith("[")))
     program = from_cpio((sdk / "image/base.cpio").read_bytes(), "bin/slopsh")
+    identifiers = set()
     for name, (path, size, _, _) in disks.items():
         if name in ("empty", "large"):
-            look_at(path, size, template, program)
+            identifiers.add(look_at(path, size, template, program))
         elif name == "unwritable":
             check(part(path, 0, 4096) == bytes(4096), "a partition table after a failed write")
         else:
             check(digest(path) == before[name], f"the disk {name} was changed")
+    check(len(identifiers) == 2 and not any(name[0] == 0 for name in identifiers),
+          f"the identifiers of the disks: {identifiers}")
     print(f"slopdisk-qemu-test: PASS ({len(disks)} disks)")
 
 

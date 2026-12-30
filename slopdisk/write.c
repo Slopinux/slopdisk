@@ -35,7 +35,7 @@ static int put(const struct disk *disk, const struct template *template, unsigne
         size = next_part(template, position, end);
         if (!size)
             return -1;
-        fail_note("; the disk may have been changed");
+        fail_note("; the disk may have been changed", CHANGED);
         if (write_at(disk->fd, wanted, size, position))
             return fail("cannot write to %s: %s", disk->name, strerror(errno));
     }
@@ -58,6 +58,8 @@ static int put(const struct disk *disk, const struct template *template, unsigne
 int disk_write(const struct disk *disk, struct template *template)
 {
     template_resize(template, disk->size / SECTOR);
+    if (template_identify(template))
+        return -1;
     /* The partition table comes last: before it, the disk has none. */
     if (put(disk, template, HEAD, template->size) || put(disk, template, 0, HEAD))
         return -1;

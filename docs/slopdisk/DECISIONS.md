@@ -31,3 +31,14 @@ Decisions that apply only to slopdisk. Whole-system decisions are in
 - **Options:** use only the first 2 TiB, or refuse.
 - **Choice:** refuse, with both sizes in the message.
 - **Why:** a silently unused part of a disk would be a surprise. GPT is the real solution and can come later.
+
+## slopdisk-004: every disk gets a random identifier
+
+- **Date:** 2026-12-30. **Status:** proposed for review.
+- **Problem:** Linux finds a root file system without an initramfs by `PARTUUID`, which for an MBR comes from four
+  bytes of it. All disks from one template had the same, so a computer with two of them could start the wrong one.
+- **Choice:** `write` puts four random bytes there. The first one is never 0, because 0 means that there is none. The boot
+  entry is a file in partition 1, and slopdisk still does not look into the partitions. So `slopinstall` reads the
+  identifier from the disk and writes the entry.
+- **Also:** status 3 says that the disk may have been changed. The installer has to know that without reading the
+  message, and then it needs no `check` before `write`, which would read the whole disk twice.

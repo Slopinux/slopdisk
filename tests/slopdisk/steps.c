@@ -295,6 +295,14 @@ int test_fflush(FILE *stream)
     return fails("fflush") ? -1 : result;
 }
 
+ssize_t test_getrandom(void *buffer, size_t size, unsigned int flags)
+{
+    if (size != 4 || flags)
+        broken("getrandom");
+    memcpy(buffer, "\x04\x03\x02\x01", size);
+    return fails("random") ? -1 : (ssize_t)size;
+}
+
 static int set(const char *text)
 {
     for (int i = 0; i < SETTINGS; ++i) {

@@ -22,7 +22,7 @@ static int prepare(const char *path, const char *name, int write)
     struct disk disk;
 
     if (write)
-        fail_note("; the disk was not changed");
+        fail_note("; the disk was not changed", 1);
     if (template_open(&template, path) || disk_open(&disk, name, write ? O_RDWR : O_RDONLY) ||
         disk_check(&disk, &template) || (write && disk_write(&disk, &template)) ||
         disk_close(&disk))
@@ -30,7 +30,7 @@ static int prepare(const char *path, const char *name, int write)
     if (close(template.fd))
         return fail("cannot close the template %s: %s", path, strerror(errno));
     if (write)
-        fail_note("; the disk was written completely");
+        fail_note("; the disk was written completely", CHANGED);
     return report(&disk, write ? "written and compared" : "empty");
 }
 
@@ -60,5 +60,5 @@ int main(int argc, char *argv[])
                               "       slopdisk flush DISK\n");
         return 2;
     }
-    return result ? 1 : 0;
+    return result ? fail_status : 0;
 }

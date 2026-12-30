@@ -9,8 +9,8 @@ mount -t ext4 /dev/vda2 /mnt
 slopdisk grow /mnt
 ```
 
-The exit status is 0 for success, 1 if something was refused or failed, and 2 for wrong usage. A failure
-is one line on standard error. There are no options, environment variables or configuration files.
+The exit status is 0 for success, 1 if something was refused or failed, 2 for wrong usage, and 3 if `write` failed
+after the disk may have been changed. A failure is one line on standard error. There are no options, environment variables or configuration files.
 
 ## DISK
 
@@ -41,7 +41,9 @@ type `0x83` and ends where the file ends. slopdisk does not look into the partit
 1. It writes everything but the first 4096 bytes, calls `fsync`, drops the kernel's cache, reads the bytes
    back from the disk and compares them.
 2. It does the same with the first 4096 bytes. They have the partition table, in which partition 2 now ends
-   where the disk ends.
+   where the disk ends. The disk identifier in it (bytes 440 to 443) is random and not the one of the template, so
+   that Linux can tell two such disks apart by `PARTUUID`. slopdisk changes nothing in the partitions: whoever
+   names the disk in a boot entry has to read the identifier from the disk.
 3. The kernel reads the partition table.
 
 Then it prints `vda is written and compared: 8589934592 bytes (8192 MiB)`. If it is interrupted or fails

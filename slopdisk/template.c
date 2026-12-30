@@ -2,11 +2,13 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
+#include <sys/random.h>
 #include <sys/stat.h>
 
 #include "slopdisk.h"
 
 enum {
+    IDENTIFIER = 440,   /* four bytes, from which Linux makes PARTUUID */
     TABLE = 446,        /* the four entries of the MBR, 16 bytes each */
     ENTRY = 16,
     TYPE_LINUX = 0x83
@@ -75,4 +77,13 @@ void template_resize(struct template *template, unsigned long sectors)
 
     for (int i = 0; i < 4; ++i)
         field[i] = (unsigned char)(length >> 8 * i);
+}
+
+int template_identify(struct template *template)
+{
+    /* So few bytes are never given in parts. */
+    if (getrandom(template->head + IDENTIFIER, 4, 0) != 4)
+        return fail("cannot make an identifier for the disk: %s", strerror(errno));
+    template->head[IDENTIFIER] |= 1;    /* 0 means that there is none */
+    return 0;
 }
